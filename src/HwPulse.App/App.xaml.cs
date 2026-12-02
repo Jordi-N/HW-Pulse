@@ -13,12 +13,18 @@ public partial class App : Application, IDisposable
 {
     private const int ForceDarkAppMode = 2;
 
+    private readonly bool startInBackground;
+    private readonly bool telemetryEnabled;
+    private readonly Action<App> onPanelReady;
     private MainWindow? window;
     private TaskbarIcon? tray;
     private DispatcherQueue? dispatcher;
 
-    public App()
+    internal App(bool startInBackground, bool telemetryEnabled, Action<App> onPanelReady)
     {
+        this.startInBackground = startInBackground;
+        this.telemetryEnabled = telemetryEnabled;
+        this.onPanelReady = onPanelReady;
         InitializeComponent();
         // WinUI termina la aplicación al cerrarse su última ventana; aquí la ventana se oculta y la
         // aplicación sigue en la bandeja.
@@ -44,9 +50,9 @@ public partial class App : Application, IDisposable
         };
         tray.ForceCreate();
 
-        var options = Environment.GetCommandLineArgs();
-        window = new MainWindow(options.Contains("--telemetry", StringComparer.OrdinalIgnoreCase));
-        if (!options.Contains("--background", StringComparer.OrdinalIgnoreCase)) window.ShowPanel();
+        window = new MainWindow(telemetryEnabled);
+        if (!startInBackground) window.ShowPanel();
+        onPanelReady(this);
     }
 
     private void ShowPanel() => window?.ShowPanel();
